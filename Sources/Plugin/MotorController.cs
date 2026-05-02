@@ -300,20 +300,27 @@ namespace User.ActiveBeltTensioner
                 for (int i = 0; i < 5; i++)
                 {
                     _controller.FlushSerialBuffer();
-                    _controller.WriteFrameReadFrame(tx, rx, 100, false, true);
+                    _controller.WriteFrameReadFrame(tx, rx, 300, false, true);
                 }
 
-                Thread.Sleep(500);
+                // Allow the motor time to write the new identifier to EEPROM and
+                // reinitialise; 500 ms was too short for some firmware versions.
+                Thread.Sleep(2000);
 
-                if (Query(false))
+                for (int attempt = 0; attempt < 5; attempt++)
                 {
-                    if (SetMode(_torqueMode))
+                    if (Query(false))
                     {
-                        Status = "Identifier Set (Connected)";
-                        Graphic = MotorGraphic.Connected;
+                        if (SetMode(_torqueMode))
+                        {
+                            Status = "Identifier Set (Connected)";
+                            Graphic = MotorGraphic.Connected;
 
-                        return true;
+                            return true;
+                        }
                     }
+
+                    Thread.Sleep(500);
                 }
 
                 Status = "Communication Failure";
